@@ -5,7 +5,7 @@ interface Attempt {
   tran_id: string;
   amount: string;
   /** Set once the customer has paid on the gateway's page. */
-  proof?: Record<string, string>;
+  proof?: Record<string, string | null>;
 }
 
 const md5 = (value: string) => createHash("md5").update(value).digest("hex");
@@ -13,7 +13,7 @@ const md5 = (value: string) => createHash("md5").update(value).digest("hex");
 /** Stands in for sandbox.sslcommerz.com. Every other address still uses the network. */
 export function useFakeGateway() {
   const attempts = new Map<string, Attempt>();
-  const state = { down: false, sessions: 0 };
+  const state = { down: false, sessions: 0, lastForm: new URLSearchParams() };
   const realFetch = globalThis.fetch;
 
   const answer = (url: URL, body?: BodyInit | null) => {
@@ -22,6 +22,7 @@ export function useFakeGateway() {
       const tran_id = form.get("tran_id") ?? "";
       attempts.set(tran_id, { tran_id, amount: form.get("total_amount") ?? "" });
       state.sessions += 1;
+      state.lastForm = form;
       return { status: "SUCCESS", GatewayPageURL: `https://sandbox.sslcommerz.com/pay/${tran_id}` };
     }
     if (url.pathname.endsWith("/validationserverAPI.php")) {
@@ -52,7 +53,7 @@ export function useFakeGateway() {
     state,
     lastTranId: () => [...attempts.keys()].at(-1) as string,
     /** The customer pays. Pass changes to make the gateway's record disagree with ours. */
-    pay(tranId: string, changes: Record<string, string> = {}) {
+    pay(tranId: string, changes: Record<string, string | null> = {}) {
       const attempt = attempts.get(tranId);
       if (!attempt) throw new Error(`Unknown transaction ${tranId}`);
       attempt.proof = {
