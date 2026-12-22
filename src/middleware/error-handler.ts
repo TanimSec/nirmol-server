@@ -16,6 +16,9 @@ function toApiError(error: unknown): ApiError | null {
     return new ApiError(400, "Please check the highlighted fields", details);
   }
   if (error instanceof mongoose.Error.CastError) return new ApiError(400, "That ID is not valid");
+  if (error instanceof mongoose.mongo.MongoServerError && error.code === 11000) {
+    return new ApiError(409, "That name is already in use");
+  }
   if (error instanceof SyntaxError && "body" in error) {
     return new ApiError(400, "The request body is not valid JSON");
   }
