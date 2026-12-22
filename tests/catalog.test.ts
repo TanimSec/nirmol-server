@@ -20,6 +20,11 @@ const paper = {
   streamColor: "paper",
 };
 
+it("reports a reachable database", async () => {
+  const response = await api.get("/api/health");
+  expect(response.body.data).toEqual({ database: true });
+});
+
 describe("managing categories", () => {
   it("creates, reads, edits and deletes", async () => {
     const created = await admin.send("post", "/api/admin/categories").send(paper);
