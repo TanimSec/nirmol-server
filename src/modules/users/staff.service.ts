@@ -42,9 +42,13 @@ export async function createStaffAccount({ role, mustChangePassword, ...account 
   }
 }
 
+/** Better Auth owns this collection. Without a session the website shows the login page. */
+export const endSessions = (userId: Types.ObjectId) =>
+  UserModel.db.collection("session").deleteMany({ userId });
+
 export async function deleteAccount(id: string) {
   const userId = new Types.ObjectId(id);
   await UserModel.deleteOne({ _id: userId });
   await UserModel.db.collection("account").deleteMany({ userId });
-  await UserModel.db.collection("session").deleteMany({ userId });
+  await endSessions(userId);
 }
