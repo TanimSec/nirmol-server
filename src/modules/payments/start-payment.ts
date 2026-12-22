@@ -13,6 +13,7 @@ const SESSION_MINUTES = 30;
 export async function startPayment(requestId: string, customerId: Types.ObjectId) {
   const request = await findRequest(requestId, { "customer.id": customerId });
   assertAllowed(request, "pay");
+  if (!request.finalFee) throw conflict("The final fee is not ready yet.");
 
   const open = await PaymentModel.findOne({ requestId: request._id, status: "PENDING" });
   if (open) {
