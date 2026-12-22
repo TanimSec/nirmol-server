@@ -67,19 +67,21 @@ const listQuery = listSchema(["createdAt", "pickup.preferredDate", "estimatedFee
     paymentStatus: z.enum(PAYMENT_STATUSES).optional(),
     area: idSchema.optional(),
     category: idSchema.optional(),
+    operator: idSchema.optional(),
     from: daySchema.optional(),
     to: daySchema.optional(),
   });
 
 /** Turns the address bar of a request list into a database filter and page. */
 export function parseRequestList(query: unknown) {
-  const { q, status, paymentStatus, area, category, from, to, ...page } = listQuery.parse(query);
+  const { q, status, paymentStatus, area, category, operator, from, to, ...page } = listQuery.parse(query);
   const filter = {
     ...(q && { $or: [{ requestNumber: contains(q) }, { "customer.name": contains(q) }] }),
     ...(status && { status }),
     ...(paymentStatus && { paymentStatus }),
     ...(area && { "pickup.area.id": area }),
     ...(category && { "items.category": category }),
+    ...(operator && { "operator.id": operator }),
     ...((from || to) && {
       createdAt: { ...(from && { $gte: startOfDay(from) }), ...(to && { $lte: endOfDay(to) }) },
     }),
