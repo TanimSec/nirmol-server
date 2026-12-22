@@ -3,7 +3,8 @@ import { notFound } from "../../lib/api-error.js";
 import { findPage, listSchema, sendPage } from "../../lib/listing.js";
 import { sendData } from "../../lib/respond.js";
 import { currentUser } from "../../middleware/auth.js";
-import { PaymentModel, type PaymentDoc } from "./payment.model.js";
+import { PaymentModel } from "./payment.model.js";
+import { toPayment } from "./payment.view.js";
 import { settlePayment } from "./settle.js";
 import { startPayment } from "./start-payment.js";
 
@@ -11,22 +12,6 @@ import { startPayment } from "./start-payment.js";
 export const customerPaymentRoutes = Router();
 
 const listQuery = listSchema(["createdAt", "amount"], "-createdAt");
-
-/** The gateway's page address and internal IDs stay on the server. */
-const toPayment = (payment: PaymentDoc) => ({
-  id: payment.id as string,
-  tranId: payment.tranId,
-  requestId: payment.requestId,
-  requestNumber: payment.requestNumber,
-  amount: payment.amount,
-  status: payment.status,
-  failureReason: payment.failureReason ?? null,
-  onHold: payment.onHold,
-  method: payment.method ?? null,
-  bankTranId: payment.bankTranId ?? null,
-  paidAt: payment.paidAt ?? null,
-  createdAt: payment.createdAt,
-});
 
 async function findOwn(req: Request<{ id: string }>) {
   const payment = await PaymentModel.findOne({ _id: req.params.id, customerId: currentUser(req)._id });
