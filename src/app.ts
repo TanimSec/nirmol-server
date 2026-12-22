@@ -6,6 +6,8 @@ import { connectDb } from "./config/db.js";
 import { env } from "./config/env.js";
 import { requireAuth, requireRole } from "./middleware/auth.js";
 import { errorHandler, routeNotFound } from "./middleware/error-handler.js";
+import { adminCatalogRoutes } from "./modules/catalog/admin-catalog.routes.js";
+import { publicCatalogRoutes } from "./modules/catalog/public-catalog.routes.js";
 import { adminOperatorRoutes } from "./modules/operators/admin-operators.routes.js";
 import { meRoutes } from "./modules/users/me.routes.js";
 
@@ -30,9 +32,11 @@ app.get("/api/health", (_req, res) => {
   res.json({ success: true, data: { database: mongoose.connection.readyState === 1 } });
 });
 
+app.use("/api", publicCatalogRoutes);
 app.use("/api/me", meRoutes);
 
 app.use("/api/admin", requireAuth, requireRole("ADMIN"));
+app.use("/api/admin", adminCatalogRoutes);
 app.use("/api/admin/operators", adminOperatorRoutes);
 
 app.use(routeNotFound);
