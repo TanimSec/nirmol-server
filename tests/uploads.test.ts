@@ -74,7 +74,13 @@ describe("image uploads", () => {
   it("saves an uploaded profile picture and refuses an outside address", async () => {
     const { send } = await signedIn("OPERATOR");
     expect((await send("patch", "/api/me").send({ image: saved })).body.data.image).toBe(saved);
-    expect((await send("patch", "/api/me").send({ image: "https://evil.test/a.png" })).status).toBe(400);
+    for (const image of [
+      "https://evil.test/a.png",
+      "https://res.cloudinary.com/test/../attacker/image/upload/v1/nirmol/a.png",
+      "https://res.cloudinary.com/test/image/upload/v1/nirmol/%2e%2e/a.png",
+    ]) {
+      expect((await send("patch", "/api/me").send({ image })).status).toBe(400);
+    }
     expect((await send("patch", "/api/me").send({ image: null })).body.data.image).toBeNull();
   });
 });
