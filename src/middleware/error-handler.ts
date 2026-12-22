@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import mongoose from "mongoose";
+import { MulterError } from "multer";
 import { ZodError } from "zod";
 import { ApiError } from "../lib/api-error.js";
 
@@ -22,6 +23,11 @@ function toApiError(error: unknown): ApiError | null {
       409,
       isEmail ? "An account with this email already exists" : "That name is already in use",
     );
+  }
+  if (error instanceof MulterError) {
+    return error.code === "LIMIT_FILE_SIZE"
+      ? new ApiError(413, "Use an image smaller than 3 MB")
+      : new ApiError(400, "Send one image file");
   }
   if (error instanceof SyntaxError && "body" in error) {
     return new ApiError(400, "The request body is not valid JSON");
