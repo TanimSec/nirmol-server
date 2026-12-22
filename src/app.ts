@@ -4,7 +4,10 @@ import helmet from "helmet";
 import mongoose from "mongoose";
 import { connectDb } from "./config/db.js";
 import { env } from "./config/env.js";
+import { requireAuth, requireRole } from "./middleware/auth.js";
 import { errorHandler, routeNotFound } from "./middleware/error-handler.js";
+import { adminOperatorRoutes } from "./modules/operators/admin-operators.routes.js";
+import { meRoutes } from "./modules/users/me.routes.js";
 
 export const app = express();
 
@@ -26,6 +29,11 @@ app.use("/api", async (_req, _res, next) => {
 app.get("/api/health", (_req, res) => {
   res.json({ success: true, data: { database: mongoose.connection.readyState === 1 } });
 });
+
+app.use("/api/me", meRoutes);
+
+app.use("/api/admin", requireAuth, requireRole("ADMIN"));
+app.use("/api/admin/operators", adminOperatorRoutes);
 
 app.use(routeNotFound);
 app.use(errorHandler);
