@@ -17,7 +17,7 @@ export const text = (min: number, max: number) =>
     .min(min, min === 1 ? "This field is required" : `Enter at least ${min} characters`)
     .max(max, `Use ${max} characters or fewer`);
 
-export const optionalText = (max: number) => text(0, max).default("");
+export const optionalText = (max: number) => text(0, max).optional();
 
 export const idSchema = z.string().regex(/^[a-f\d]{24}$/i, "That ID is not valid");
 

@@ -3,14 +3,12 @@ import type { Model, QueryFilter } from "mongoose";
 import { z } from "zod";
 
 /** Page, size, search and sort, shared by every list. Sort fields come from a fixed list. */
-export const listSchema = <const S extends string>(sorts: readonly S[], fallback: S | `-${S}`) =>
+export const listSchema = (sorts: string[], fallback: string) =>
   z.object({
     q: z.string().trim().max(80).optional(),
     page: z.coerce.number().int().min(1).max(10_000).default(1),
     limit: z.coerce.number().int().min(1).max(50).default(10),
-    sort: z
-      .enum([...sorts, ...sorts.map((sort) => `-${sort}` as const)])
-      .default(fallback as S),
+    sort: z.enum([...sorts, ...sorts.map((sort) => `-${sort}`)]).default(fallback),
   });
 
 export const activeFilter = z.object({ isActive: z.stringbool().optional() });
