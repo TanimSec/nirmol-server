@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { CategoryModel } from "../src/modules/catalog/category.model.js";
 import { api, signedIn, useDatabase } from "./helpers/app.js";
-import { makeArea, makeCategory } from "./helpers/fixtures.js";
+import { makeArea, makeCategory, makeCenter } from "./helpers/fixtures.js";
 
 useDatabase();
 
@@ -34,6 +34,18 @@ describe("managing categories", () => {
 
     expect((await admin.send("delete", path)).status).toBe(200);
     expect((await admin.send("get", path)).status).toBe(404);
+  });
+
+  it("keeps a category that a recycling center accepts", async () => {
+    const category = await makeCategory();
+    const center = await makeCenter({ acceptedCategories: [category._id] });
+    const path = `/api/admin/categories/${category.id}`;
+    const refused = await admin.send("delete", path);
+    expect(refused.status).toBe(409);
+    expect(refused.body.message).toContain(center.name);
+
+    await admin.send("patch", `/api/admin/centers/${center.id}`).send({ acceptedCategories: [] });
+    expect((await admin.send("delete", path)).status).toBe(200);
   });
 
   it("keeps a deactivated category inactive when another field is edited", async () => {

@@ -17,6 +17,10 @@ adminCatalogRoutes.use(
     searchIn: ["name", "description"],
     sorts: ["pricePerKg"],
     usedAt: "items.category",
+    blockedBy: async (id) => {
+      const center = await CenterModel.findOne({ acceptedCategories: id });
+      return center && `${center.name} accepts this category. Remove it there first.`;
+    },
   }),
 );
 

@@ -1,4 +1,5 @@
 import { Router } from "express";
+import type { Types } from "mongoose";
 import type { ZodObject } from "zod";
 import { conflict, notFound } from "../../lib/api-error.js";
 import { activeFilter, contains, findPage, listSchema, sendPage, type AnyModel } from "../../lib/listing.js";
@@ -13,6 +14,8 @@ interface Resource {
   sorts: string[];
   /** Where a collection request keeps this resource's ID. */
   usedAt: string;
+  /** Any other reason to refuse a delete, as a message for the admin. */
+  blockedBy?: (id: Types.ObjectId) => Promise<string | null>;
 }
 
 /** Create, list, read, edit and delete for the lists an admin manages. */
@@ -54,6 +57,8 @@ export function adminCrud(resource: Resource) {
     if (await RequestModel.exists({ [usedAt]: item._id })) {
       throw conflict(`This ${label.toLowerCase()} is used in collection records. Deactivate it instead.`);
     }
+    const reason = await resource.blockedBy?.(item._id);
+    if (reason) throw conflict(reason);
     await item.deleteOne();
     sendData(res, null, `${label} deleted`);
   });
