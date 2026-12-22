@@ -8,7 +8,11 @@ import { requireAuth, requireRole } from "./middleware/auth.js";
 import { errorHandler, routeNotFound } from "./middleware/error-handler.js";
 import { adminCatalogRoutes } from "./modules/catalog/admin-catalog.routes.js";
 import { publicCatalogRoutes } from "./modules/catalog/public-catalog.routes.js";
+import { notificationRoutes } from "./modules/notifications/notification.routes.js";
 import { adminOperatorRoutes } from "./modules/operators/admin-operators.routes.js";
+import { adminRequestRoutes } from "./modules/requests/admin-requests.routes.js";
+import { customerRequestRoutes } from "./modules/requests/customer-requests.routes.js";
+import { operatorRequestRoutes } from "./modules/requests/operator-requests.routes.js";
 import { meRoutes } from "./modules/users/me.routes.js";
 
 export const app = express();
@@ -34,10 +38,17 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api", publicCatalogRoutes);
 app.use("/api/me", meRoutes);
+app.use("/api/notifications", notificationRoutes);
+
+app.use("/api/customer", requireAuth, requireRole("CUSTOMER"));
+app.use("/api/customer/requests", customerRequestRoutes);
+
+app.use("/api/operator", requireAuth, requireRole("OPERATOR"), operatorRequestRoutes);
 
 app.use("/api/admin", requireAuth, requireRole("ADMIN"));
 app.use("/api/admin", adminCatalogRoutes);
 app.use("/api/admin/operators", adminOperatorRoutes);
+app.use("/api/admin/requests", adminRequestRoutes);
 
 app.use(routeNotFound);
 app.use(errorHandler);
