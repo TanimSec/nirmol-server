@@ -1,6 +1,7 @@
 import express, { Router, type Response } from "express";
 import { z } from "zod";
 import { env } from "../../config/env.js";
+import { PaymentModel } from "./payment.model.js";
 import { closePayment, settlePayment } from "./settle.js";
 import { hasValidSignature } from "./sslcommerz.js";
 
@@ -23,7 +24,7 @@ function toResultPage(res: Response, paymentId?: string) {
   res.redirect(303, url.href);
 }
 
-/** The page the customer lands on reads the saved status, so an error here only delays it. */
+/** The page the customer lands on reads the saved status and can check again after an error here. */
 const returning =
   (handle: (body: z.infer<typeof callbackSchema>) => ReturnType<typeof settlePayment>) =>
   async (req: express.Request, res: Response) => {
@@ -33,7 +34,8 @@ const returning =
       toResultPage(res, (await handle(body.data))?.id as string | undefined);
     } catch (error) {
       console.error(`Callback failed for ${body.data.tran_id}`, error);
-      toResultPage(res);
+      const payment = await PaymentModel.findOne({ tranId: body.data.tran_id });
+      toResultPage(res, payment?.id as string | undefined);
     }
   };
 
