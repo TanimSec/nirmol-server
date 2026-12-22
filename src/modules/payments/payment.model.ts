@@ -8,6 +8,8 @@ export const PAYMENT_FAILURES = [
   "GATEWAY_ERROR",
   /** Paid at the gateway, but the request was already paid. An admin must refund it. */
   "DUPLICATE",
+  /** Held as risky, then refused by an admin. */
+  "REJECTED",
 ] as const;
 
 const paymentSchema = new Schema(
@@ -20,7 +22,7 @@ const paymentSchema = new Schema(
     currency: { type: String, default: "BDT" },
     status: { type: String, enum: ["PENDING", "PAID", "FAILED"], default: "PENDING" },
     failureReason: { type: String, enum: PAYMENT_FAILURES },
-    /** Paid, but the gateway marked it as risky. Stays PENDING until the gateway clears it. */
+    /** Paid, but the gateway marked it as risky. Blocks new attempts until it is cleared or rejected. */
     onHold: { type: Boolean, default: false },
     gatewayUrl: String,
     method: String,
