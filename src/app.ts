@@ -15,6 +15,12 @@ import { gatewayRoutes } from "./modules/payments/gateway.routes.js";
 import { adminRequestRoutes } from "./modules/requests/admin-requests.routes.js";
 import { customerRequestRoutes } from "./modules/requests/customer-requests.routes.js";
 import { operatorRequestRoutes } from "./modules/requests/operator-requests.routes.js";
+import {
+  adminStatsRoutes,
+  customerStatsRoutes,
+  operatorStatsRoutes,
+  publicStatsRoutes,
+} from "./modules/stats/stats.routes.js";
 import { meRoutes } from "./modules/users/me.routes.js";
 
 export const app = express();
@@ -39,17 +45,22 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api", publicCatalogRoutes);
+app.use("/api", publicStatsRoutes);
 app.use("/api/payments/sslcommerz", gatewayRoutes);
 app.use("/api/me", meRoutes);
 app.use("/api/notifications", notificationRoutes);
 
 app.use("/api/customer", requireAuth, requireRole("CUSTOMER"));
+app.use("/api/customer", customerStatsRoutes);
 app.use("/api/customer", customerPaymentRoutes);
 app.use("/api/customer/requests", customerRequestRoutes);
 
-app.use("/api/operator", requireAuth, requireRole("OPERATOR"), operatorRequestRoutes);
+app.use("/api/operator", requireAuth, requireRole("OPERATOR"));
+app.use("/api/operator", operatorStatsRoutes);
+app.use("/api/operator", operatorRequestRoutes);
 
 app.use("/api/admin", requireAuth, requireRole("ADMIN"));
+app.use("/api/admin", adminStatsRoutes);
 app.use("/api/admin", adminCatalogRoutes);
 app.use("/api/admin/operators", adminOperatorRoutes);
 app.use("/api/admin/requests", adminRequestRoutes);
