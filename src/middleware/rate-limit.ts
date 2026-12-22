@@ -12,11 +12,12 @@ const limit = (max: number, minutes: number, message: string) =>
     limit: max,
     standardHeaders: "draft-8",
     legacyHeaders: false,
-    // A signed-in user is counted by account, everyone else by address.
+    // By account on routes that check the login first, otherwise by address.
     keyGenerator: (req) => (req.user ? String(req.user._id) : ipKeyGenerator(req.ip ?? "")),
     message: { success: false, message },
   });
 
-export const apiLimit = limit(600, 5, "Too many requests. Wait a few minutes and try again.");
+/** By address, before any login check. High, because an office or a mobile network shares one address. */
+export const apiLimit = limit(3000, 5, "Too many requests. Wait a few minutes and try again.");
 export const uploadLimit = limit(40, 10, "Too many uploads. Wait a few minutes and try again.");
-export const chatLimit = limit(20, 5, "You have sent many messages. Wait a few minutes and try again.");
+export const chatLimit = limit(30, 5, "You have sent many messages. Wait a few minutes and try again.");

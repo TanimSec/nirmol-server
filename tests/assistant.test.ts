@@ -76,7 +76,7 @@ describe("recycling assistant", () => {
 
   it("limits how many messages one visitor can send", async () => {
     let response = await send([question]);
-    for (let count = 0; count < 20 && response.status === 200; count += 1) response = await send([question]);
+    for (let count = 0; count < 30 && response.status === 200; count += 1) response = await send([question]);
     expect(response.status).toBe(429);
     expect(response.body.success).toBe(false);
   });
