@@ -6,6 +6,8 @@ import { connectDb } from "./config/db.js";
 import { env } from "./config/env.js";
 import { requireAuth, requireRole } from "./middleware/auth.js";
 import { errorHandler, routeNotFound } from "./middleware/error-handler.js";
+import { apiLimit } from "./middleware/rate-limit.js";
+import { chatRoutes } from "./modules/assistant/chat.routes.js";
 import { adminCatalogRoutes } from "./modules/catalog/admin-catalog.routes.js";
 import { publicCatalogRoutes } from "./modules/catalog/public-catalog.routes.js";
 import { notificationRoutes } from "./modules/notifications/notification.routes.js";
@@ -21,6 +23,7 @@ import {
   operatorStatsRoutes,
   publicStatsRoutes,
 } from "./modules/stats/stats.routes.js";
+import { uploadRoutes } from "./modules/uploads/upload.routes.js";
 import { meRoutes } from "./modules/users/me.routes.js";
 
 export const app = express();
@@ -44,9 +47,14 @@ app.get("/api/health", (_req, res) => {
   res.json({ success: true, data: { database: mongoose.connection.readyState === 1 } });
 });
 
+// Before the limit: many customers' callbacks can arrive from the gateway's few addresses.
+app.use("/api/payments/sslcommerz", gatewayRoutes);
+app.use("/api", apiLimit);
+
 app.use("/api", publicCatalogRoutes);
 app.use("/api", publicStatsRoutes);
-app.use("/api/payments/sslcommerz", gatewayRoutes);
+app.use("/api/ai", chatRoutes);
+app.use("/api/uploads", uploadRoutes);
 app.use("/api/me", meRoutes);
 app.use("/api/notifications", notificationRoutes);
 
