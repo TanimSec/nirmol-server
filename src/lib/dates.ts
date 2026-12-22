@@ -17,6 +17,14 @@ export function daysFromToday(days: number) {
   return date.toISOString().slice(0, 10);
 }
 
+/** The last months as YYYY-MM, oldest first, ending with the current one. */
+export function lastMonths(count: number) {
+  const [year, month] = today().split("-").map(Number) as [number, number];
+  return Array.from({ length: count }, (_, index) =>
+    new Date(Date.UTC(year, month - count + index, 1)).toISOString().slice(0, 7),
+  );
+}
+
 export const startOfDay = (day: string) => new Date(`${day}T00:00:00+06:00`);
 export const endOfDay = (day: string) => new Date(`${day}T23:59:59.999+06:00`);
 
