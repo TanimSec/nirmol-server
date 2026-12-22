@@ -1,9 +1,12 @@
+import { randomUUID } from "node:crypto";
+import { issuerUrl } from "./helpers/issuer.js";
+
 Object.assign(process.env, {
   NODE_ENV: "test",
-  MONGODB_URI: "mongodb://127.0.0.1:27017",
-  DB_NAME: "nirmol_test",
+  MONGODB_URI: process.env.TEST_MONGODB_URI,
+  DB_NAME: `test_${randomUUID()}`,
   BETTER_AUTH_SECRET: "test-only-secret-with-at-least-32-characters",
-  CLIENT_URL: "http://client.test",
+  CLIENT_URL: issuerUrl,
   SERVER_URL: "http://server.test",
   JWT_AUDIENCE: "nirmol-api",
   CLOUDINARY_CLOUD_NAME: "test",
