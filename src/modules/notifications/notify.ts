@@ -10,7 +10,8 @@ async function idsFor(recipients: Recipient[], request: RequestDoc) {
   if (recipients.includes("CUSTOMER")) ids.push(request.customer.id);
   if (recipients.includes("OPERATOR") && request.operator) ids.push(request.operator.id);
   if (recipients.includes("ADMINS")) {
-    ids.push(...(await UserModel.distinct("_id", { role: "ADMIN", status: "ACTIVE" })));
+    const admins = await UserModel.find({ role: "ADMIN", status: "ACTIVE" }, "_id");
+    ids.push(...admins.map((admin) => admin._id));
   }
   return ids;
 }
