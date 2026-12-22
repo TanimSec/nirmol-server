@@ -28,7 +28,7 @@ export async function recordCollection(
   }
 
   const weights = new Map(input.items.map((item) => [item.id, item.actualKg]));
-  const lines = request.items.map((item) => ({ item, kg: weights.get(item.id as string) }));
+  const lines = request.items.map((item) => ({ item, kg: weights.get(String(item._id)) }));
   if (weights.size !== lines.length || lines.some((line) => line.kg === undefined)) {
     throw badRequest("Record a weight for every category in the request, and no others.");
   }
@@ -78,7 +78,7 @@ export async function recordRecycling(
   const request = await findRequest(id, scope);
   assertAllowed(request, "recycle");
 
-  const index = request.items.findIndex((item) => item.id === itemId);
+  const index = request.items.findIndex((item) => String(item._id) === itemId);
   const item = request.items[index];
   if (!item) throw notFound("Waste category");
 
