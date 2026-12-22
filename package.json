@@ -12,7 +12,8 @@
     "start": "node dist/server.js",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
     "lint": "node node_modules/eslint/bin/eslint.js .",
-    "test": "node node_modules/vitest/vitest.mjs run"
+    "test": "node node_modules/vitest/vitest.mjs run",
+    "seed:admin": "node --import tsx scripts/seed-admin.ts"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
