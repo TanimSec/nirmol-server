@@ -9,6 +9,8 @@ import { createSession } from "./sslcommerz.js";
 
 const SESSION_MINUTES = 30;
 
+const alreadyStarting = () => conflict("A payment is already starting. Try again in a moment.");
+
 /** Returns the address of the gateway's payment page. The amount always comes from the database. */
 export async function startPayment(requestId: string, customerId: Types.ObjectId) {
   const request = await findRequest(requestId, { "customer.id": customerId });
@@ -18,8 +20,10 @@ export async function startPayment(requestId: string, customerId: Types.ObjectId
   const open = await PaymentModel.findOne({ requestId: request._id, status: "PENDING" });
   if (open) {
     if (open.onHold) throw conflict("Your last payment is being reviewed. Please do not pay again.");
-    const age = Date.now() - open.createdAt.getTime();
-    if (open.gatewayUrl && age < SESSION_MINUTES * 60_000) return open.gatewayUrl;
+    const minutes = (Date.now() - open.createdAt.getTime()) / 60_000;
+    if (open.gatewayUrl && minutes < SESSION_MINUTES) return open.gatewayUrl;
+    // No page yet: another click is still waiting for the gateway.
+    if (!open.gatewayUrl && minutes < 1) throw alreadyStarting();
     const closed = await closePayment(open.tranId, "EXPIRED");
     if (closed?.status === "PAID") throw conflict("This request is already paid.");
     if (closed?.onHold) throw conflict("Your last payment is being reviewed. Please do not pay again.");
@@ -34,7 +38,7 @@ export async function startPayment(requestId: string, customerId: Types.ObjectId
   }).catch((error: unknown) => {
     // A double click: the other click holds the only open payment.
     if (error instanceof mongoose.mongo.MongoServerError && error.code === 11000) {
-      throw conflict("A payment is already starting. Try again in a moment.");
+      throw alreadyStarting();
     }
     throw error;
   });
