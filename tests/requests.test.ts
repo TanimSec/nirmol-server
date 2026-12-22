@@ -207,6 +207,8 @@ describe("status rules", () => {
       status: "REJECTED",
       rejectionReason: "We do not collect construction waste",
     });
+    const notice = { requestId: id, userId: world.customer.id, title: "Request rejected" };
+    expect(await NotificationModel.exists(notice)).not.toBeNull();
   });
 
   it("applies one of two decisions made at the same moment", async () => {
