@@ -1,0 +1,47 @@
+{
+  "name": "nirmol-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node --import tsx --watch src/server.ts",
+    "build": "node node_modules/typescript/bin/tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
+    "lint": "node node_modules/eslint/bin/eslint.js .",
+    "test": "node node_modules/vitest/vitest.mjs run"
+  },
+  "dependencies": {
+    "@google/genai": "^3.12.0",
+    "better-auth": "^1.7.31",
+    "cloudinary": "^2.12.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "jose": "^6.3.1",
+    "mongodb": "^7.10.1",
+    "mongoose": "^9.13.6",
+    "multer": "^2.5.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^22.20.8",
+    "@types/supertest": "^7.2.1",
+    "eslint": "^10.17.0",
+    "mongodb-memory-server-core": "^12.1.0",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}
