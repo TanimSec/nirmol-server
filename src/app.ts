@@ -44,8 +44,10 @@ app.use("/api", async (_req, _res, next) => {
   next();
 });
 
-app.get("/api/health", (_req, res) => {
-  res.json({ success: true, data: { database: mongoose.connection.readyState === 1 } });
+// A real ping: after a pause the connection can look closed while the driver is already reconnecting.
+app.get("/api/health", async (_req, res) => {
+  const database = await mongoose.connection.db!.command({ ping: 1 }).then(() => true, () => false);
+  res.json({ success: true, data: { database } });
 });
 
 // Before the limit: many customers' callbacks can arrive from the gateway's few addresses.
