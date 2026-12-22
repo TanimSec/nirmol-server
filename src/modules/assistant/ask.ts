@@ -31,7 +31,8 @@ export async function ask(messages: Messages) {
         // The limit covers the model's own reasoning as well as the answer.
         generation_config: { max_output_tokens: 2048, thinking_level: "low" },
       },
-      { timeout_ms: 25_000 },
+      // The SDK would retry four times, each with its own timeout, while the visitor waits.
+      { timeout_ms: 25_000, retries: { strategy: "none" } },
     );
     answer = interaction.output_text?.trim();
   } catch (error) {
