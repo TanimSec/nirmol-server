@@ -37,3 +37,6 @@ app.use("/api/admin/operators", adminOperatorRoutes);
 
 app.use(routeNotFound);
 app.use(errorHandler);
+
+/** Vercel runs the default export. Locally, server.ts listens on a port. */
+export default app;
