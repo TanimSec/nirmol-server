@@ -1,14 +1,13 @@
 import { Router } from "express";
-import type { Model, QueryFilter } from "mongoose";
 import type { ZodObject } from "zod";
 import { conflict, notFound } from "../../lib/api-error.js";
-import { activeFilter, contains, findPage, listSchema, sendPage } from "../../lib/listing.js";
+import { activeFilter, contains, findPage, listSchema, sendPage, type AnyModel } from "../../lib/listing.js";
 import { sendData } from "../../lib/respond.js";
 import { RequestModel } from "../requests/request.model.js";
 
-interface Resource<T> {
+interface Resource {
   label: string;
-  model: Model<T>;
+  model: AnyModel;
   schema: ZodObject;
   searchIn: string[];
   sorts: string[];
@@ -17,7 +16,7 @@ interface Resource<T> {
 }
 
 /** Create, list, read, edit and delete for the lists an admin manages. */
-export function adminCrud<T extends { isActive: boolean }>(resource: Resource<T>) {
+export function adminCrud(resource: Resource) {
   const { label, model, schema, usedAt } = resource;
   const listQuery = listSchema([...resource.sorts, "name", "createdAt"], "name").extend(activeFilter.shape);
   const router = Router();
@@ -27,7 +26,7 @@ export function adminCrud<T extends { isActive: boolean }>(resource: Resource<T>
     const filter = {
       ...(q && { $or: resource.searchIn.map((field) => ({ [field]: contains(q) })) }),
       ...(isActive !== undefined && { isActive }),
-    } as QueryFilter<T>;
+    };
     sendPage(res, await findPage(model, filter, page));
   });
 
@@ -38,13 +37,13 @@ export function adminCrud<T extends { isActive: boolean }>(resource: Resource<T>
   });
 
   router.post("/", async (req, res) => {
-    sendData(res, await model.create(schema.parse(req.body) as Partial<T>), `${label} created`, 201);
+    sendData(res, await model.create(schema.parse(req.body)), `${label} created`, 201);
   });
 
   router.patch("/:id", async (req, res) => {
     const item = await model.findById(req.params.id);
     if (!item) throw notFound(label);
-    item.set(schema.partial().parse(req.body) as Partial<T>);
+    item.set(schema.partial().parse(req.body));
     await item.save();
     sendData(res, item, `${label} updated`);
   });

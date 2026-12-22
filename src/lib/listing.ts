@@ -19,13 +19,21 @@ export const contains = (value: string) => ({
   $options: "i",
 });
 
+// Mongoose model types do not accept one another, so shared helpers take any model.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyModel = Model<any>;
+
 interface Page {
   page: number;
   limit: number;
   sort: string;
 }
 
-export async function findPage<T>(model: Model<T>, filter: QueryFilter<T>, { page, limit, sort }: Page) {
+export async function findPage<M extends AnyModel>(
+  model: M,
+  filter: QueryFilter<unknown>,
+  { page, limit, sort }: Page,
+) {
   const [items, total] = await Promise.all([
     // _id breaks ties, so an item never repeats or disappears between pages.
     model.find(filter).sort(`${sort} _id`).skip((page - 1) * limit).limit(limit),
