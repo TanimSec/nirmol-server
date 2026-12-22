@@ -10,6 +10,8 @@ import { adminCatalogRoutes } from "./modules/catalog/admin-catalog.routes.js";
 import { publicCatalogRoutes } from "./modules/catalog/public-catalog.routes.js";
 import { notificationRoutes } from "./modules/notifications/notification.routes.js";
 import { adminOperatorRoutes } from "./modules/operators/admin-operators.routes.js";
+import { customerPaymentRoutes } from "./modules/payments/customer-payments.routes.js";
+import { gatewayRoutes } from "./modules/payments/gateway.routes.js";
 import { adminRequestRoutes } from "./modules/requests/admin-requests.routes.js";
 import { customerRequestRoutes } from "./modules/requests/customer-requests.routes.js";
 import { operatorRequestRoutes } from "./modules/requests/operator-requests.routes.js";
@@ -37,10 +39,12 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api", publicCatalogRoutes);
+app.use("/api/payments/sslcommerz", gatewayRoutes);
 app.use("/api/me", meRoutes);
 app.use("/api/notifications", notificationRoutes);
 
 app.use("/api/customer", requireAuth, requireRole("CUSTOMER"));
+app.use("/api/customer", customerPaymentRoutes);
 app.use("/api/customer/requests", customerRequestRoutes);
 
 app.use("/api/operator", requireAuth, requireRole("OPERATOR"), operatorRequestRoutes);
