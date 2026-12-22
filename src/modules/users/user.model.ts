@@ -1,4 +1,4 @@
-import { model, Schema, type HydratedDocument, type InferSchemaType } from "mongoose";
+import { model, Schema, type InferSchemaType } from "mongoose";
 import { ROLES, USER_STATUSES } from "../../config/roles.js";
 
 /** Better Auth writes this collection. The unique index here is what stops two sign-ups racing on one email. */
@@ -17,8 +17,8 @@ const userSchema = new Schema(
 );
 
 export type User = InferSchemaType<typeof userSchema>;
-export type UserDoc = HydratedDocument<User>;
 export const UserModel = model("User", userSchema);
+export type UserDoc = InstanceType<typeof UserModel>;
 
 export const toPublicUser = (user: UserDoc) => ({
   id: user.id as string,
