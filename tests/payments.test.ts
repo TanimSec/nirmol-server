@@ -253,6 +253,91 @@ describe("paying twice", () => {
   });
 });
 
+describe("payments on hold", () => {
+  const risky = { risk_level: "1" };
+
+  it("reports a risky payment on an attempt that was already closed", async () => {
+    const tran_id = await open();
+    await callback("cancel", { tran_id });
+    await callback("success", gateway.pay(tran_id, risky));
+    expect((await saved()).payments[0]).toMatchObject({ status: "FAILED", onHold: true });
+    expect(await NotificationModel.countDocuments({ requestId, title: "Payment on hold" })).toBe(1);
+    expect((await start()).status).toBe(409);
+  });
+
+  it("lets an admin reject it, after which the customer can pay again", async () => {
+    const tran_id = await open();
+    const proof = gateway.pay(tran_id, risky);
+    await callback("success", proof);
+    const list = await world.admin.send("get", `/api/admin/requests/${requestId}/payments`);
+    expect(list.body.data[0]).toMatchObject({ tranId: tran_id, onHold: true });
+
+    const path = `/api/admin/payments/${list.body.data[0].id}/reject`;
+    expect((await world.customer.send("patch", path)).status).toBe(403);
+    expect((await world.admin.send("patch", path)).body.data).toMatchObject({
+      status: "FAILED",
+      failureReason: "REJECTED",
+      onHold: false,
+    });
+    expect((await world.admin.send("patch", path)).status).toBe(409);
+
+    // A repeated notice does not put it back on hold.
+    await callback("ipn", gateway.sign(proof));
+    expect((await saved()).payments[0]?.onHold).toBe(false);
+    await callback("success", gateway.pay(await open()));
+    expect(await saved()).toMatchObject(paid);
+  });
+
+  it("accepts it instead if the gateway has cleared it", async () => {
+    const tran_id = await open();
+    await callback("success", gateway.pay(tran_id, risky));
+    const [payment] = (await saved()).payments;
+    gateway.pay(tran_id);
+    const response = await world.admin.send("patch", `/api/admin/payments/${payment?.id}/reject`);
+    expect(response.body.data.status).toBe("PAID");
+    expect(await saved()).toMatchObject(paid);
+  });
+});
+
+describe("trouble at the gateway", () => {
+  it("does not offer a finished page again when the cancel check fails", async () => {
+    const tran_id = await open();
+    gateway.state.down = true;
+    expect((await callback("cancel", { tran_id })).status).toBe(303);
+    const [payment] = (await saved()).payments;
+    const check = await world.customer.send("post", `/api/customer/payments/${payment?.id}/check`);
+    expect(check.status).toBe(502);
+    gateway.state.down = false;
+
+    const old = new Date(Date.now() - 2 * 60_000);
+    await PaymentModel.collection.updateOne({ tranId: tran_id }, { $set: { createdAt: old } });
+    const again = await start();
+    expect(again.status).toBe(200);
+    expect(again.body.data.gatewayUrl).not.toContain(tran_id);
+  });
+
+  it("closes a newer attempt when the older one is paid", async () => {
+    const first = await open();
+    await callback("cancel", { tran_id: first });
+    await open();
+    await callback("success", gateway.pay(first));
+    const { payments } = await saved();
+    expect(payments.map((payment) => payment.status)).toEqual(["PAID", "FAILED"]);
+    expect(payments[1]).toMatchObject({ failureReason: "EXPIRED" });
+  });
+
+  it("accepts empty optional fields", async () => {
+    await callback("success", gateway.pay(await open(), { card_type: null, bank_tran_id: null, risk_level: null }));
+    expect(await saved()).toMatchObject(paid);
+  });
+
+  it("shortens long addresses to what the gateway takes", async () => {
+    await RequestModel.updateOne({ _id: requestId }, { "pickup.address": "A".repeat(200) });
+    await open();
+    expect(gateway.state.lastForm.get("cus_add1")).toHaveLength(50);
+  });
+});
+
 describe("payment history", () => {
   it("shows a customer only their own payments, without gateway internals", async () => {
     await callback("success", gateway.pay(await open()));
