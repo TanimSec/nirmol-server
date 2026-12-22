@@ -12,6 +12,7 @@ import { adminCatalogRoutes } from "./modules/catalog/admin-catalog.routes.js";
 import { publicCatalogRoutes } from "./modules/catalog/public-catalog.routes.js";
 import { notificationRoutes } from "./modules/notifications/notification.routes.js";
 import { adminOperatorRoutes } from "./modules/operators/admin-operators.routes.js";
+import { adminPaymentRoutes } from "./modules/payments/admin-payments.routes.js";
 import { customerPaymentRoutes } from "./modules/payments/customer-payments.routes.js";
 import { gatewayRoutes } from "./modules/payments/gateway.routes.js";
 import { adminRequestRoutes } from "./modules/requests/admin-requests.routes.js";
@@ -70,6 +71,7 @@ app.use("/api/operator", operatorRequestRoutes);
 app.use("/api/admin", requireAuth, requireRole("ADMIN"));
 app.use("/api/admin", adminStatsRoutes);
 app.use("/api/admin", adminCatalogRoutes);
+app.use("/api/admin", adminPaymentRoutes);
 app.use("/api/admin/operators", adminOperatorRoutes);
 app.use("/api/admin/requests", adminRequestRoutes);
 
