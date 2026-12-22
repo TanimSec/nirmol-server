@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { imageSchema } from "../../lib/fields.js";
 
 /** Bangladeshi mobile number, saved as +8801XXXXXXXXX however it was typed. */
 export const phoneSchema = z
@@ -24,5 +25,5 @@ export const passwordSchema = z
 
 /** Strict, so a request that tries to send role or status is refused instead of ignored. */
 export const updateProfileSchema = z
-  .strictObject({ name: nameSchema, phone: phoneSchema })
+  .strictObject({ name: nameSchema, phone: phoneSchema, image: imageSchema.nullable() })
   .partial();
