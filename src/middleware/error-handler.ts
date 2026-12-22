@@ -17,7 +17,11 @@ function toApiError(error: unknown): ApiError | null {
   }
   if (error instanceof mongoose.Error.CastError) return new ApiError(400, "That ID is not valid");
   if (error instanceof mongoose.mongo.MongoServerError && error.code === 11000) {
-    return new ApiError(409, "That name is already in use");
+    const isEmail = "email" in ((error as { keyPattern?: object }).keyPattern ?? {});
+    return new ApiError(
+      409,
+      isEmail ? "An account with this email already exists" : "That name is already in use",
+    );
   }
   if (error instanceof SyntaxError && "body" in error) {
     return new ApiError(400, "The request body is not valid JSON");
