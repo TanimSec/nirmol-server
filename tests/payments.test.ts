@@ -180,6 +180,13 @@ describe("payments that must not count", () => {
     expect(await saved()).toMatchObject(unpaid);
   });
 
+  it("unless the signed list only names a field that was not sent", async () => {
+    const signed = gateway.sign(gateway.pay(await open()));
+    const response = await callback("ipn", { ...signed, verify_key: `${signed.verify_key},tran_date` });
+    expect(response.status).toBe(200);
+    expect(await saved()).toMatchObject(paid);
+  });
+
   it("when a notice is not signed", async () => {
     const body = gateway.pay(await open());
     expect((await callback("ipn", body)).status).toBe(400);
