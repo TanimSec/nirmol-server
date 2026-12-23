@@ -141,7 +141,11 @@ describe("a successful payment", () => {
     expect(history.filter((entry) => entry.status === "PAID")).toHaveLength(1);
   });
 
-  it("is found by a status check if the browser never came back", async () => {
+  it.each([
+    ["one attempt", false],
+    ["a list of attempts", true],
+  ])("is found by a status check if the browser never came back, from %s", async (_name, asList) => {
+    gateway.state.asList = asList;
     gateway.pay(await open());
     const [payment] = (await saved()).payments;
     const response = await world.customer.send("post", `/api/customer/payments/${payment?.id}/check`);

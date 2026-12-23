@@ -91,18 +91,19 @@ export async function validatePayment(valId: string) {
   return call(`/validator/api/validationserverAPI.php?${query}`, validationSchema);
 }
 
-const lookupSchema = z.object({
-  element: z.array(z.object({ status: z.string(), val_id: z.string().nullish() })).nullish(),
-});
+const attemptSchema = z.object({ status: z.string().nullish(), val_id: z.string().nullish() });
+/** One attempt arrives as the answer itself, several as a list. */
+const lookupSchema = attemptSchema.extend({ element: z.array(attemptSchema).nullish() });
 
 /** Finds a paid attempt by our own transaction ID, for when a callback never arrived. */
 export async function findValidationId(tranId: string) {
   const query = new URLSearchParams({ tran_id: tranId, ...credentials, v: "1", format: "json" });
-  const { element } = await call(`/validator/api/merchantTransIDvalidationAPI.php?${query}`, lookupSchema);
-  return element?.find((attempt) => isValid(attempt.status) && attempt.val_id)?.val_id;
+  const answer = await call(`/validator/api/merchantTransIDvalidationAPI.php?${query}`, lookupSchema);
+  const attempts = answer.element ?? [answer];
+  return attempts.find((attempt) => isValid(attempt.status) && attempt.val_id)?.val_id;
 }
 
-export const isValid = (status: string) => status === "VALID" || status === "VALIDATED";
+export const isValid = (status?: string | null) => status === "VALID" || status === "VALIDATED";
 
 const md5 = (value: string) => createHash("md5").update(value).digest("hex");
 

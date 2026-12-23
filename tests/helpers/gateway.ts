@@ -13,7 +13,7 @@ const md5 = (value: string) => createHash("md5").update(value).digest("hex");
 /** Stands in for sandbox.sslcommerz.com. Every other address still uses the network. */
 export function useFakeGateway() {
   const attempts = new Map<string, Attempt>();
-  const state = { down: false, sessions: 0, lastForm: new URLSearchParams() };
+  const state = { down: false, asList: false, sessions: 0, lastForm: new URLSearchParams() };
   const realFetch = globalThis.fetch;
 
   const answer = (url: URL, body?: BodyInit | null) => {
@@ -31,7 +31,9 @@ export function useFakeGateway() {
       return found?.proof ?? { status: "INVALID_TRANSACTION" };
     }
     const attempt = attempts.get(url.searchParams.get("tran_id") ?? "");
-    return { APIConnect: "DONE", element: attempt?.proof ? [attempt.proof] : [] };
+    if (state.asList) return { APIConnect: "DONE", element: attempt?.proof ? [attempt.proof] : [] };
+    // What the sandbox really sends for a single attempt.
+    return { ...(attempt?.proof ?? { status: "INVALID_TRANSACTION", val_id: "" }), APIConnect: "DONE" };
   };
 
   beforeAll(() => {
@@ -44,6 +46,7 @@ export function useFakeGateway() {
   });
   beforeEach(() => {
     state.down = false;
+    state.asList = false;
   });
   afterAll(() => {
     vi.unstubAllGlobals();
