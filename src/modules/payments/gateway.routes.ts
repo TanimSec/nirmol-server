@@ -47,6 +47,9 @@ gatewayRoutes.post("/cancel", returning(({ tran_id }) => closePayment(tran_id, "
 gatewayRoutes.post("/ipn", async (req, res) => {
   const body = callbackSchema.safeParse(req.body);
   if (!body.success || !hasValidSignature(req.body as Record<string, string>)) {
+    // Names only: the values belong to the customer.
+    const fields = Object.keys((req.body as object | undefined) ?? {}).join(",");
+    console.error("SSLCommerz notice refused:", body.success ? "signature" : "fields", req.get("content-type"), fields);
     res.status(400).json({ success: false, message: "Invalid notification" });
     return;
   }
