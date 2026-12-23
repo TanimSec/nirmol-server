@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { env } from "../../config/env.js";
 import { ApiError } from "../../lib/api-error.js";
@@ -104,21 +103,3 @@ export async function findValidationId(tranId: string) {
 }
 
 export const isValid = (status?: string | null) => status === "VALID" || status === "VALIDATED";
-
-const md5 = (value: string) => createHash("md5").update(value).digest("hex");
-
-/** Checks that a callback was signed with our store password. */
-export function hasValidSignature(body: Record<string, string>) {
-  if (!body.verify_sign || !body.verify_key) return false;
-  const signed: Record<string, string> = { store_passwd: md5(env.SSLCZ_STORE_PASSWORD) };
-  // The server notice lists tran_date but does not send it, and the gateway signs only what it sends.
-  for (const key of body.verify_key.split(",")) {
-    const value = body[key];
-    if (value !== undefined) signed[key] = value;
-  }
-  const text = Object.keys(signed)
-    .sort()
-    .map((key) => `${key}=${signed[key]}`)
-    .join("&");
-  return md5(text) === body.verify_sign;
-}

@@ -118,12 +118,11 @@ describe("a successful payment", () => {
 
   it("is processed once when the page, the notice and repeats arrive together", async () => {
     const body = gateway.pay(await open());
-    const ipn = gateway.sign(body);
     const responses = await Promise.all([
       callback("success", body),
-      callback("ipn", ipn),
+      callback("ipn", body),
       callback("success", body),
-      callback("ipn", ipn),
+      callback("ipn", body),
     ]);
     expect(responses.map((response) => response.status)).toEqual([303, 200, 303, 200]);
     await callback("success", body);
@@ -180,18 +179,21 @@ describe("payments that must not count", () => {
     expect(await saved()).toMatchObject(unpaid);
   });
 
-  it("unless the signed list only names a field that was not sent", async () => {
-    const signed = gateway.sign(gateway.pay(await open()));
-    const response = await callback("ipn", { ...signed, verify_key: `${signed.verify_key},tran_date` });
-    expect(response.status).toBe(200);
-    expect(await saved()).toMatchObject(paid);
+  it("when a notice is forged", async () => {
+    const tran_id = await open();
+    expect((await callback("ipn", { tran_id, val_id: "made-up", status: "VALID", amount: "1.00" })).status).toBe(200);
+    expect((await callback("ipn", { status: "VALID" })).status).toBe(400);
+    expect(await saved()).toMatchObject(unpaid);
+    expect((await saved()).payments[0]?.status).toBe("PENDING");
   });
 
-  it("when a notice is not signed", async () => {
+  it("asks for a repeat of a notice it could not check", async () => {
     const body = gateway.pay(await open());
-    expect((await callback("ipn", body)).status).toBe(400);
-    expect((await callback("ipn", { ...gateway.sign(body), verify_sign: "0" })).status).toBe(400);
-    expect(await saved()).toMatchObject(unpaid);
+    gateway.state.down = true;
+    expect((await callback("ipn", body)).status).toBe(502);
+    gateway.state.down = false;
+    expect((await callback("ipn", body)).status).toBe(200);
+    expect(await saved()).toMatchObject(paid);
   });
 
   it("holds a risky payment, tells the admin and blocks a second payment", async () => {
@@ -293,7 +295,7 @@ describe("payments on hold", () => {
     expect((await world.admin.send("patch", path)).status).toBe(409);
 
     // A repeated notice does not put it back on hold.
-    await callback("ipn", gateway.sign(proof));
+    await callback("ipn", proof);
     expect((await saved()).payments[0]?.onHold).toBe(false);
     await callback("success", gateway.pay(await open()));
     expect(await saved()).toMatchObject(paid);

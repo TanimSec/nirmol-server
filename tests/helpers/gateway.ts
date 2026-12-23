@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, vi } from "vitest";
 
 interface Attempt {
@@ -7,8 +6,6 @@ interface Attempt {
   /** Set once the customer has paid on the gateway's page. */
   proof?: Record<string, string | null>;
 }
-
-const md5 = (value: string) => createHash("md5").update(value).digest("hex");
 
 /** Stands in for sandbox.sslcommerz.com. Every other address still uses the network. */
 export function useFakeGateway() {
@@ -72,13 +69,6 @@ export function useFakeGateway() {
         ...changes,
       };
       return { tran_id: tranId, val_id: attempt.proof.val_id as string };
-    },
-    /** Signs a callback body the way SSLCommerz does. */
-    sign(body: Record<string, string>) {
-      const keys = Object.keys(body);
-      const all: Record<string, string> = { ...body, store_passwd: md5("teststore@ssl") };
-      const text = Object.keys(all).sort().map((key) => `${key}=${all[key]}`).join("&");
-      return { ...body, verify_key: keys.join(","), verify_sign: md5(text) };
     },
   };
 }

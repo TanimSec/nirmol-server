@@ -3,7 +3,6 @@ import { z } from "zod";
 import { env } from "../../config/env.js";
 import { PaymentModel } from "./payment.model.js";
 import { closePayment, settlePayment } from "./settle.js";
-import { hasValidSignature } from "./sslcommerz.js";
 
 /**
  * SSLCommerz sends the customer's browser and its own server here. Anyone can post to these
@@ -43,13 +42,13 @@ gatewayRoutes.post("/success", returning(({ tran_id, val_id }) => settlePayment(
 gatewayRoutes.post("/fail", returning(({ tran_id }) => closePayment(tran_id, "FAILED")));
 gatewayRoutes.post("/cancel", returning(({ tran_id }) => closePayment(tran_id, "CANCELLED")));
 
-/** Server to server. An error status makes the gateway try again. */
+/**
+ * Server to server. An error status makes the gateway try again. Its signature cannot be checked
+ * from what it sends, so like the pages above it only starts a check with the gateway.
+ */
 gatewayRoutes.post("/ipn", async (req, res) => {
   const body = callbackSchema.safeParse(req.body);
-  if (!body.success || !hasValidSignature(req.body as Record<string, string>)) {
-    // Names only: the values belong to the customer.
-    const fields = Object.keys((req.body as object | undefined) ?? {}).join(",");
-    console.error("SSLCommerz notice refused:", body.success ? "signature" : "fields", req.get("content-type"), fields);
+  if (!body.success) {
     res.status(400).json({ success: false, message: "Invalid notification" });
     return;
   }
