@@ -33,6 +33,7 @@ describe("recycling assistant", () => {
     expect(system_instruction).toContain("Banani");
     expect(system_instruction).not.toContain("Old rubber");
     expect(system_instruction).toContain("You cannot see accounts, requests, payments or statistics");
+    expect(system_instruction).toContain("Prices are fees charged to the customer");
     expect(store).toBe(false);
   });
 
